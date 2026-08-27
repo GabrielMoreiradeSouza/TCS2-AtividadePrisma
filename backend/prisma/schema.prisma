@@ -1,0 +1,62 @@
+generator client {
+    provider = "prisma-client"
+    output = "../src/generated/prisma"
+    moduleFormat = "cjs"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?
+  password  String
+  createdAt DateTime @default(now())
+  updateAt  DateTime @updatedAt
+
+  profile Profile?  // 1:1
+  posts   Post[]    // 1:N
+}
+
+// 1 para 1
+model Profile {
+  id     Int     @id @default(autoincrement())
+  bio    String?
+  userId Int     @unique
+  user   User    @relation(fields: [userId], references: [id])
+}
+
+// 1 para N (um User tem vários Posts)
+model Post {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String?
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  authorId Int
+  author   User @relation(fields: [authorId], references: [id])
+
+  categories PostCategory[] // N:N via tabela explícita
+}
+
+// N para N (Post <-> Category)
+model Category {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+
+  posts PostCategory[]
+}
+
+// Tabela pivô explícita pra N:N
+model PostCategory {
+  postId     Int
+  categoryId Int
+
+  post     Post     @relation(fields: [postId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@id([postId, categoryId])
+}
